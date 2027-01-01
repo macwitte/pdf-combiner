@@ -46,3 +46,7 @@ Pull requests and pushes to `main` run Windows tests, an npm advisory audit, the
 A tag matching the package version, such as `v1.2.0`, runs the release workflow and publishes the installer, checksum, SPDX SBOM, third-party license report and texts, and the bilingual PDF guide as a GitHub Release.
 
 Read [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), and [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md) for contributor and release guidance.
+
+## License
+
+This repository's original code is provided under the [MIT License](LICENSE). Third-party components remain subject to their own license terms; see the license files included with each release.
