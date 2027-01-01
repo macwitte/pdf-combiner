@@ -27,7 +27,7 @@ function runPdfWorker(data) {
     worker.once('message', ({ result, error }) => error ? reject(new Error(error)) : resolve(result));
     worker.once('error', () => reject(new Error(t(language, 'errorWorker'))));
     worker.once('exit', () => {
-      reject(new Error('Die PDF-Verarbeitung wurde unerwartet beendet.'));
+      reject(new Error(t(language, 'errorWorker')));
     });
   });
 }
