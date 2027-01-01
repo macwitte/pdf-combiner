@@ -22,7 +22,7 @@ test('static interface labels and dynamic renderer keys exist in both catalogs',
   const renderer = fs.readFileSync(path.join(root, 'src/renderer.js'), 'utf8');
   const keys = new Set([
     ...[...html.matchAll(/data-i18n(?:-html|-aria-label|-title)?="([^"]+)"/g)].map((match) => match[1]),
-    ...[...renderer.matchAll(/t\('([^']+)'/g)].map((match) => match[1])
+    ...[...renderer.matchAll(/\bt\('([^']+)'/g)].map((match) => match[1])
   ]);
   for (const key of keys) {
     assert.ok(catalogs.en[key], `English is missing ${key}`);
