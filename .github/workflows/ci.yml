@@ -49,15 +49,15 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           npm sbom --sbom-format=spdx --sbom-type=application > dist/SBOM.spdx.json
-          if ($LASTEXITCODE -ne 0) { throw 'Die SPDX-SBOM konnte nicht erzeugt werden.' }
+          if ($LASTEXITCODE -ne 0) { throw 'The SPDX SBOM could not be generated.' }
           npx --yes license-checker@25.0.1 --json --out dist/THIRD_PARTY_LICENSES.json --customPath scripts/license-report-format.json --relativeLicensePath
-          if ($LASTEXITCODE -ne 0) { throw 'Der Lizenzbericht konnte nicht erzeugt werden.' }
+          if ($LASTEXITCODE -ne 0) { throw 'The license report could not be generated.' }
           New-Item -ItemType Directory -Force dist/licenses | Out-Null
           Copy-Item node_modules/electron/dist/LICENSE dist/licenses/Electron-LICENSE.txt
           Copy-Item node_modules/electron/dist/LICENSES.chromium.html dist/licenses/Electron-Chromium-LICENSES.html
           Copy-Item node_modules/pdf-lib/LICENSE.md dist/licenses/pdf-lib-LICENSE.md
           npm run docs:pdf
-          if ($LASTEXITCODE -ne 0) { throw 'Das PDF-Handbuch konnte nicht erzeugt werden.' }
+          if ($LASTEXITCODE -ne 0) { throw 'The PDF user guide could not be generated.' }
 
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
