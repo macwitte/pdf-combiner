@@ -93,7 +93,7 @@ const catalogs = {
       '',
       '## Datenschutz und Sicherheit',
       'PDF-Dateien werden lokal verarbeitet und nicht hochgeladen. Die App blockiert Netzwerkzugriffe ihres Fensters und verwendet einen isolierten Renderer ohne Node.js-Zugriff. Öffne nur Dateien aus Quellen, denen du vertraust.'
-    ].join('\\n'),
+    ].join('\n'),
     errorInvalidFiles:'Es wurden keine lokalen Dateien übergeben.',
     errorNotPdf:'Bitte eine PDF-Datei auswählen.', errorDuplicate:'Die Datei steht bereits in der Liste.',
     errorInaccessible:'Die Datei ist nicht zugänglich.', errorFileRead:'Die Datei konnte nicht gelesen werden.',
