@@ -3,7 +3,7 @@ const { translate: t } = require('./locales.js');
 const PAGE_EDIT_KEYS = ['trimStart', 'trimEnd', 'blankStart', 'blankEnd'];
 const MAX_BLANK_PAGES_PER_EDGE = 10000;
 
-function pageEdits(pages, input = {}, locale = 'en') {
+function pageEdits(pages, input = {}, locale = 'de') {
   const edits = {};
   for (const key of PAGE_EDIT_KEYS) {
     const value = input?.[key] ?? 0;
