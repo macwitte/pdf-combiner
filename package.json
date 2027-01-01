@@ -1,0 +1,21 @@
+{
+  "name": "pdf-kombinieren",
+  "version": "1.1.2",
+  "description": "PDF-Dateien unter Windows zusammenfügen und vor dem Speichern prüfen.",
+  "private": true,
+  "main": "src/main.cjs",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "build:win": "node scripts/build-windows.cjs"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1"
+  },
+  "devDependencies": {
+    "electron": "45.2.3"
+  }
+}
