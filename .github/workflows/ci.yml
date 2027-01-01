@@ -38,6 +38,9 @@ jobs:
       - name: Check dependency advisories
         run: npm run security:audit
 
+      - name: Install screenshot tooling
+        run: npm install --no-save --package-lock=false playwright
+
       - name: Download Electron runtime
         run: node node_modules/electron/install.js
 
@@ -65,6 +68,24 @@ jobs:
           $env:PDF_ISCC = (Get-Command ISCC.exe -ErrorAction Stop).Source
           npm run build:win
 
+      - name: Capture the app in both languages and stop it
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem dist -Filter '*-Setup.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'The Windows installer was not created.' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'pdf-combiner'
+          Start-Process -FilePath $installer.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$installDir") -Wait
+          $appPath = Join-Path $installDir 'PDF-Kombinieren.exe'
+          if (-not (Test-Path $appPath)) { throw 'The installed app was not found.' }
+          $app = Start-Process -FilePath $appPath -ArgumentList @('--remote-debugging-port=9222') -PassThru
+          try {
+            node scripts/capture-screenshot.cjs dist/screenshots/pdf-combiner-en.png en dist/screenshots/pdf-combiner-de.png de
+            if ($LASTEXITCODE -ne 0) { throw 'The English and German app screenshots could not be captured.' }
+          } finally {
+            Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+            Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Upload verified build outputs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -76,5 +97,6 @@ jobs:
             dist/THIRD_PARTY_LICENSES.json
             dist/licenses/*
             dist/PDF-Kombinieren-Dokumentation.pdf
+            dist/screenshots/*.png
           if-no-files-found: error
           retention-days: 14
