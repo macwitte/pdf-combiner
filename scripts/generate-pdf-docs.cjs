@@ -38,12 +38,16 @@ function wrap(text, font, size, width) {
 }
 
 async function main() {
-  const markdown = await fs.readFile(source, 'utf8');
+  const english = await fs.readFile(source, 'utf8');
+  const sections = [
+    { language: 'en', text: english },
+    { language: 'de', text: catalogs.de.guideDocument }
+  ];
   const pdf = await PDFDocument.create();
-  pdf.setTitle('PDF Kombinieren - Benutzerhandbuch');
-  pdf.setAuthor('PDF Kombinieren');
-  pdf.setSubject('Bedienung, unterstützte PDF-Formate und Datenschutz');
-  pdf.setCreator('PDF Kombinieren release documentation generator');
+  pdf.setTitle('PDF Combiner User Guide / PDF Kombinieren Benutzerhandbuch');
+  pdf.setAuthor('PDF Combiner');
+  pdf.setSubject('English and German application documentation');
+  pdf.setCreator('PDF Combiner release documentation generator');
 
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -54,8 +58,12 @@ async function main() {
   function addPage() {
     page = pdf.addPage([pageWidth, pageHeight]);
     pages.push(page);
-    page.drawText('PDF Kombinieren', {
-      x: left, y: pageHeight - 33, size: 9, font: bold, color: rgb(0.13, 0.36, 0.26)
+    page.drawText('PDF Combiner / PDF Kombinieren', {
+      x: left,
+      y: pageHeight - 33,
+      size: 9,
+      font: bold,
+      color: rgb(0.13, 0.36, 0.26)
     });
     page.drawLine({
       start: { x: left, y: pageHeight - 42 },
@@ -66,7 +74,12 @@ async function main() {
     y = pageHeight - top;
   }
 
-  function drawParagraph(text, { size = 10.5, font = regular, color = rgb(0.12, 0.16, 0.13), gap = 5, indent = 0 } = {}) {
+  function drawParagraph(text, options = {}) {
+    const size = options.size ?? 10.5;
+    const font = options.font ?? regular;
+    const color = options.color ?? rgb(0.12, 0.16, 0.13);
+    const gap = options.gap ?? 5;
+    const indent = options.indent ?? 0;
     const maxWidth = pageWidth - left - right - indent;
     const lines = wrap(text, font, size, maxWidth);
     const lineHeight = size * 1.42;
@@ -78,27 +91,28 @@ async function main() {
     y -= gap;
   }
 
-  addPage();
-  for (const rawLine of markdown.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) {
-      y -= 3;
-      continue;
-    }
-    if (line.startsWith('# ')) {
-      drawParagraph(plainText(line.slice(2)), {
-        size: 22, font: bold, color: rgb(0.10, 0.27, 0.19), gap: 12
-      });
-    } else if (line.startsWith('## ')) {
-      drawParagraph(plainText(line.slice(3)), {
-        size: 14, font: bold, color: rgb(0.13, 0.36, 0.26), gap: 6
-      });
-    } else {
-      const bullet = line.match(/^[-*] (.*)$/);
-      drawParagraph(plainText(bullet ? `-  ${bullet[1]}` : line), {
-        size: 10.5, indent: bullet ? 8 : 0, gap: 4
-      });
-    }
+  for (const section of sections) {
+    addPage();
+    for (const rawLine of section.text.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) {
+        y -= 3;
+        continue;
+      }
+      if (line.startsWith('# ')) {
+        drawParagraph(plainText(line.slice(2)), {
+          size: 22, font: bold, color: rgb(0.10, 0.27, 0.19), gap: 12
+        });
+      } else if (line.startsWith('## ')) {
+        drawParagraph(plainText(line.slice(3)), {
+          size: 14, font: bold, color: rgb(0.13, 0.36, 0.26), gap: 6
+        });
+      } else {
+        const bullet = line.match(/^[-*] (.*)$/);
+        drawParagraph(plainText(bullet ? `-  ${bullet[1]}` : line), {
+          size: 10.5, indent: bullet ? 8 : 0, gap: 4
+        });
+      }
     }
   }
 
@@ -109,8 +123,8 @@ async function main() {
       thickness: 0.7,
       color: rgb(0.84, 0.88, 0.85)
     });
-    current.drawText(`Seite ${index + 1} von ${pages.length}`, {
-      x: pageWidth - right - 70,
+    current.drawText(`Page ${index + 1} / Seite ${index + 1} of ${pages.length}`, {
+      x: pageWidth - right - 112,
       y: 23,
       size: 8,
       font: regular,
