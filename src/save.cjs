@@ -37,7 +37,7 @@ async function assertNotSource(destination, sourcePaths, locale) {
   }
 }
 
-async function savePreview(previewPath, destination, sourcePaths, locale = 'en') {
+async function savePreview(previewPath, destination, sourcePaths, locale = 'de') {
   await assertNotSource(destination, sourcePaths, locale);
   const staging = path.join(path.dirname(destination), `.pdf-kombinieren-${randomUUID()}.tmp`);
   try {
