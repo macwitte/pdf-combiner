@@ -11,9 +11,10 @@ let ready = false;
 let draggedId = null;
 let fileDragDepth = 0;
 
-const number = new Intl.NumberFormat('de-DE');
-const sizeNumber = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
-const pageLabel = (count) => `${number.format(count)} ${count === 1 ? 'Seite' : 'Seiten'}`;
+const t = (key, values) => window.pdfI18n.t(key, values);
+let number = new Intl.NumberFormat(window.pdfI18n.locale);
+let sizeNumber = new Intl.NumberFormat(window.pdfI18n.locale, { maximumFractionDigits: 1 });
+const pageLabel = (count) => `${number.format(count)} ${t(count === 1 ? 'page' : 'pages')}`;
 
 function sizeLabel(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -38,12 +39,13 @@ function updateControls() {
   byId('save').disabled = busy || !ready;
   byId('list-area').hidden = !files.length;
   byId('summary').textContent = files.length
-    ? `${number.format(files.length)} ${files.length === 1 ? 'Datei' : 'Dateien'} · ${pageLabel(files.reduce((sum, file) => sum + (file.edits?.total ?? file.pages), 0))}`
-    : 'Noch keine Dateien';
+    ? `${number.format(files.length)} ${t(files.length === 1 ? 'file' : 'filesPlural')} · ${pageLabel(files.reduce((sum, file) => sum + (file.edits?.total ?? file.pages), 0))}`
+    : t('noFiles');
+  byId('preview-empty-title').textContent = t('previewEmptyTitle');
   byId('preview-empty').hidden = ready;
   byId('preview-empty-description').textContent = files.length < 2
-    ? 'Füge mindestens zwei PDF-Dateien hinzu.'
-    : 'Klicke auf „Vorschau erstellen“.';
+    ? t('previewNeedTwo')
+    : t('previewClickCreate');
   for (const button of list.querySelectorAll('button')) {
     button.disabled = busy || button.dataset.edge === 'true';
   }
@@ -54,7 +56,7 @@ function clearPreview() {
   activePreview = null;
   viewer.replaceChildren();
   byId('preview-progress').hidden = true;
-  byId('preview-summary').textContent = 'Zeigt die zusammengefügte PDF';
+  byId('preview-summary').textContent = t('previewShows');
 }
 
 async function invalidatePreview() {
@@ -128,15 +130,17 @@ function renderList() {
     meta.className = 'file-meta';
     const edited = file.edits?.total ?? file.pages;
     const changed = file.edits && pageEditKeys.some((key) => file.edits[key] !== 0);
-    meta.textContent = `${pageLabel(edited)}${changed ? ` · ursprünglich ${file.pages}` : ` · ${sizeLabel(file.size)}`}`;
+    meta.textContent = changed
+      ? t('metaOriginal', { pages: pageLabel(edited), original: pageLabel(file.pages) })
+      : t('metaSize', { pages: pageLabel(edited), size: sizeLabel(file.size) });
     info.append(name, meta);
     const actions = document.createElement('div');
     actions.className = 'row-actions';
     actions.append(
-      actionButton('Seiten', `Seiten bearbeiten: ${file.name}`, 'pages', false, () => openPageEditor(file)),
-      actionButton('↑', `${file.name} nach oben`, 'up', index === 0, () => moveFile(index, index - 1, 'up')),
-      actionButton('↓', `${file.name} nach unten`, 'down', index === files.length - 1, () => moveFile(index, index + 1, 'down')),
-      actionButton('×', `${file.name} entfernen`, 'remove', false, () => removeFile(index))
+      actionButton(t('pagesEdit'), t('editFile', { name: file.name }), 'pages', false, () => openPageEditor(file)),
+      actionButton('↑', t('moveUp', { name: file.name }), 'up', index === 0, () => moveFile(index, index - 1, 'up')),
+      actionButton('↓', t('moveDown', { name: file.name }), 'down', index === files.length - 1, () => moveFile(index, index + 1, 'down')),
+      actionButton('×', t('remove', { name: file.name }), 'remove', false, () => removeFile(index))
     );
     row.append(position, info, actions);
     row.addEventListener('click', (event) => {
@@ -154,10 +158,10 @@ async function add(action) {
       files.push(...result.files);
       renderList();
       await invalidatePreview();
-      status.textContent = `${result.files.length} ${result.files.length === 1 ? 'Datei' : 'Dateien'} hinzugefügt.`;
+      status.textContent = t(result.files.length === 1 ? 'addedOne' : 'addedMany', { count: result.files.length });
     }
     showErrors(result.errors);
-  }, 'PDF-Dateien werden geprüft …');
+  }, t('checking'));
 }
 
 function removeFile(index) {
@@ -167,7 +171,7 @@ function removeFile(index) {
     files.splice(index, 1);
     renderList();
     await invalidatePreview();
-    status.textContent = `${file.name} entfernt.`;
+    status.textContent = t('removed', { name: file.name });
   }, '', () => focusRow(files[Math.min(index, files.length - 1)]?.id, 'remove'));
 }
 
@@ -179,7 +183,7 @@ function moveFile(from, to, preferred) {
     files.splice(to, 0, file);
     renderList();
     await invalidatePreview();
-    status.textContent = `${file.name} steht jetzt an Position ${to + 1}.`;
+    status.textContent = t('moved', { name: file.name, position: to + 1 });
   }, '', preferred ? () => focusRow(id, preferred) : null);
 }
 
@@ -197,14 +201,14 @@ function updatePageEditForm() {
   const kept = editingFile.pages - input.trimStart - input.trimEnd;
   let message = '';
   if (pageEditKeys.some((key) => !pageForm.elements[key].validity.valid)) {
-    message = 'Gib in jedem Feld eine gültige ganze Seitenzahl ein.';
+    message = t('invalidPageFields');
   } else if (kept < 1) {
-    message = 'Mindestens eine Originalseite muss verbleiben.';
+    message = t('keepOriginal');
   }
   byId('pages-error').textContent = message;
   byId('pages-error').hidden = !message;
   byId('pages-total').textContent = message ? '' :
-    `Im Ergebnis: ${pageLabel(kept + input.blankStart + input.blankEnd)}`;
+    t('totalPages', { pages: pageLabel(kept + input.blankStart + input.blankEnd) });
   return !message;
 }
 
@@ -234,7 +238,7 @@ pageForm.addEventListener('submit', (event) => {
     file.edits = await api.editPages(file.id, input);
     clearPreview();
     renderList();
-    status.textContent = 'Seiten aktualisiert. Erstelle die Vorschau erneut.';
+    status.textContent = t('previewUpdated');
   }, '', () => focusRow(file.id, 'pages'));
 });
 
@@ -243,7 +247,7 @@ let previewSequence = 0;
 async function showPreviewPage(url, page) {
   const frame = document.createElement('iframe');
   const fragment = `#page=${page}&toolbar=0&navpanes=0&view=FitH&preview=${++previewSequence}`;
-  frame.title = 'Zusammengefügte PDF';
+  frame.title = t('previewDocument');
   frame.src = url + fragment;
   frame.classList.add('loading');
   frame.tabIndex = -1;
@@ -251,7 +255,7 @@ async function showPreviewPage(url, page) {
   viewer.prepend(frame);
   try {
     if (!await api.waitForPreview(page, fragment)) {
-      throw new Error('Die PDF-Vorschau konnte nicht geladen werden.');
+      throw new Error(t('previewLoadError'));
     }
     frame.classList.remove('loading');
     frame.removeAttribute('tabindex');
@@ -271,12 +275,12 @@ function jumpToFile(file) {
   const progress = byId('preview-progress');
   perform(async () => {
     const timer = setTimeout(() => {
-      byId('preview-progress-label').textContent = `Seite ${number.format(page)} wird geladen …`;
+      byId('preview-progress-label').textContent = t('pageLoading', { page: number.format(page) });
       progress.hidden = false;
     }, 180);
     try {
       if (!await api.scrollPreview(page)) await showPreviewPage(activePreview.url, page);
-      status.textContent = `Beginn der Datei auf Seite ${number.format(page)}.`;
+      status.textContent = t('jumpStatus', { page: number.format(page) });
     } finally {
       clearTimeout(timer);
       progress.hidden = true;
@@ -287,7 +291,7 @@ function jumpToFile(file) {
 byId('pick').addEventListener('click', () => add(api.pickFiles));
 byId('preview-button').addEventListener('click', () => perform(async () => {
   const progress = byId('preview-progress');
-  byId('preview-progress-label').textContent = 'Vorschau wird erstellt …';
+  byId('preview-progress-label').textContent = t('previewCreating');
   progress.hidden = false;
   try {
     const preview = await api.createPreview(files.map((file) => file.id));
@@ -295,22 +299,42 @@ byId('preview-button').addEventListener('click', () => perform(async () => {
     byId('preview-summary').textContent = pageLabel(preview.pageCount);
     activePreview = preview;
     ready = true;
-    status.textContent = 'Vorschau bereit.';
+    status.textContent = t('previewReady');
   } catch (error) {
     await invalidatePreview();
     throw error;
   } finally {
     progress.hidden = true;
   }
-}, 'Vorschau wird erstellt …', () => ready ? byId('save') : byId('preview-button')));
+}, t('previewCreating'), () => ready ? byId('save') : byId('preview-button')));
 
 byId('save').addEventListener('click', () => perform(async () => {
   const saved = await api.savePreview();
   if (!saved) return;
   if (saved.warning) showErrors([saved.warning]);
-  status.textContent = `„${saved.name}“ wurde in „${saved.directory}“ gespeichert.`;
-}, 'Speicherdialog geöffnet …'));
+  status.textContent = t('saved', { name: saved.name, directory: saved.directory });
+}, t('saveDialogOpen')));
 
+byId('language').addEventListener('change', async (event) => {
+  const locale = event.target.value;
+  window.pdfI18n.apply(locale);
+  await api.setLanguage(locale).catch(() => {});
+});
+document.addEventListener('app-language-changed', () => {
+  number = new Intl.NumberFormat(window.pdfI18n.locale);
+  sizeNumber = new Intl.NumberFormat(window.pdfI18n.locale, { maximumFractionDigits: 1 });
+  byId('help-content').innerHTML = t('guide');
+  byId('file-list').setAttribute('aria-label', t('listAria'));
+  byId('splitter').setAttribute('aria-label', t('splitterAria'));
+  byId('splitter').title = t('splitterTitle');
+  byId('status').textContent = '';
+  showErrors([]);
+  renderList();
+  updateControls();
+  if (activePreview) byId('preview-summary').textContent = pageLabel(activePreview.pageCount);
+  else byId('preview-summary').textContent = t('previewShows');
+});
+api.setLanguage(window.pdfI18n.locale).catch(() => {});
 const help = byId('help-dialog');
 byId('help').addEventListener('click', () => help.showModal());
 api.version().then((version) => { byId('version').textContent = `Version ${version}`; }).catch(() => {});
@@ -341,7 +365,7 @@ document.addEventListener('drop', (event) => {
   if (busy || !isFileDrop(event)) return;
   const paths = api.pathsForFiles([...event.dataTransfer.files]);
   if (paths.length) add(() => api.dropFiles(paths));
-  else showErrors(['Bitte lokale PDF-Dateien aus dem Explorer ablegen.']);
+  else showErrors([t('dragLocal')]);
 });
 
 function clearDropMarkers() {
