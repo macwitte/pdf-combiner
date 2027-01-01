@@ -4,6 +4,10 @@
 
 PDF Combiner joins local PDF files into one document. Processing stays on the Windows computer. No account or cloud service is required. The in-app guide and generated release manual support English and German.
 
+## Language
+
+Choose English or German from the language selector in the top bar. The app remembers your choice between starts. The quick guide follows the selected language.
+
 ## Add and reorder files
 
 Drop at least two PDF files from File Explorer into the drop area, or choose **Choose files**. The app checks each file and displays its page count and size. The first file in the list appears first in the result.
