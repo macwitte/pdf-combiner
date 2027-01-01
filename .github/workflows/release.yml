@@ -87,5 +87,11 @@ jobs:
             '--generate-notes'
           )
           $arguments += $assets.FullName
-          gh @arguments
-          if ($LASTEXITCODE -ne 0) { throw 'The GitHub Release could not be published.' }
+          $existingRelease = gh release view $env:GITHUB_REF_NAME --json tagName --jq .tagName 2>$null
+          if ($LASTEXITCODE -eq 0 -and $existingRelease -eq $env:GITHUB_REF_NAME) {
+            $uploadArguments = @('release', 'upload', $env:GITHUB_REF_NAME, '--clobber') + $assets.FullName
+            gh @uploadArguments
+          } else {
+            gh @arguments
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'The GitHub Release assets could not be published.' }
