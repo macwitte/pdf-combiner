@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
+const { catalogs } = require('../src/locales.js');
 
 const root = path.dirname(__dirname);
 const source = path.join(root, 'docs', 'USER_GUIDE.md');
@@ -98,6 +99,7 @@ async function main() {
         size: 10.5, indent: bullet ? 8 : 0, gap: 4
       });
     }
+    }
   }
 
   pages.forEach((current, index) => {
@@ -118,7 +120,7 @@ async function main() {
 
   await fs.mkdir(path.dirname(output), { recursive: true });
   await fs.writeFile(output, await pdf.save());
-  console.log(`PDF-Dokumentation erstellt: ${output}`);
+  console.log(`Bilingual PDF guide created: ${output}`);
 }
 
 main().catch((error) => {
