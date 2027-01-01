@@ -264,6 +264,7 @@ async function createWindow() {
 }
 
 app.whenReady().then(async () => {
+  locale = app.getLocale().toLowerCase().startsWith('de') ? 'de' : 'en';
   directories = await openDialogDirectories(app.getPath('userData'));
   scratch = await mkdtemp(path.join(app.getPath('temp'), 'pdf-kombinieren-'));
   Menu.setApplicationMenu(null);
