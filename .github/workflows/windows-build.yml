@@ -29,6 +29,9 @@ jobs:
       - name: Install screenshot tooling
         run: npm install --no-save --package-lock=false playwright
 
+      - name: Download Electron runtime
+        run: node node_modules/electron/install.js
+
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
 
