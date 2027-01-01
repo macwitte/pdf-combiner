@@ -17,5 +17,6 @@ contextBridge.exposeInMainWorld('pdfApp', {
   waitForPreview: (page, fragment) => invoke('preview:wait', page, fragment),
   discardPreview: () => invoke('preview:discard'),
   savePreview: () => invoke('preview:save'),
-  version: () => invoke('app:version')
+  version: () => invoke('app:version'),
+  setLanguage: (language) => invoke('app:set-language', language)
 });
