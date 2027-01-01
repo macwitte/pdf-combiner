@@ -3,8 +3,14 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 (async () => {
-  const output = path.resolve(process.argv[2] || 'app-screenshot.png');
-  const locale = process.argv[3] === 'de' ? 'de' : 'en';
+  const requests = [];
+  for (let index = 2; index < process.argv.length; index += 2) {
+    requests.push({
+      output: path.resolve(process.argv[index]),
+      locale: process.argv[index + 1] === 'de' ? 'de' : 'en'
+    });
+  }
+  if (!requests.length) throw new Error('Provide one or more screenshot paths and locales.');
   const endpoint = 'http://127.0.0.1:9222';
   let browser;
   for (let attempt = 0; attempt < 30; attempt += 1) {
@@ -21,13 +27,15 @@ const path = require('node:path');
     const page = pages.find((candidate) => candidate.url().startsWith('file://'));
     if (!page) throw new Error('The app window was not found.');
     await page.waitForFunction(() => Boolean(window.pdfI18n && window.pdfApp));
-    await page.evaluate(async (language) => {
-      window.pdfI18n.apply(language);
-      await window.pdfApp.setLanguage(language);
-    }, locale);
-    await fs.mkdir(path.dirname(output), { recursive: true });
-    await page.screenshot({ path: output, fullPage: false });
-    console.log(`Captured ${locale} app screenshot: ${output}`);
+    for (const request of requests) {
+      await page.evaluate(async (language) => {
+        window.pdfI18n.apply(language);
+        await window.pdfApp.setLanguage(language);
+      }, request.locale);
+      await fs.mkdir(path.dirname(request.output), { recursive: true });
+      await page.screenshot({ path: request.output, fullPage: false });
+      console.log(`Captured ${request.locale} app screenshot: ${request.output}`);
+    }
   } finally {
     await browser.close();
   }
