@@ -21,10 +21,11 @@ let directories;
 let locale = 'en';
 
 function runPdfWorker(data) {
+  const language = data.language || locale;
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, 'pdf-worker.cjs'), { workerData: data });
     worker.once('message', ({ result, error }) => error ? reject(new Error(error)) : resolve(result));
-    worker.once('error', () => reject(new Error('Die PDF-Verarbeitung wurde unerwartet beendet.')));
+    worker.once('error', () => reject(new Error(t(language, 'errorWorker'))));
     worker.once('exit', () => {
       reject(new Error('Die PDF-Verarbeitung wurde unerwartet beendet.'));
     });
@@ -35,12 +36,12 @@ function register(channel, action) {
   ipcMain.handle(channel, async (event, ...args) => {
     if (event.sender !== window?.webContents || event.senderFrame !== event.sender.mainFrame ||
         event.senderFrame.url !== indexUrl) {
-      throw new Error('Dieser Zugriff ist nicht zulässig.');
+      throw new Error(t(locale, 'errorIpc'));
     }
     try {
       return { ok: true, value: await action(...args) };
     } catch (error) {
-      return { ok: false, message: error.message || 'Die Aktion ist fehlgeschlagen.' };
+      return { ok: false, message: error.message || t(locale, 'errorAction') };
     }
   });
 }
@@ -161,7 +162,7 @@ function registerActions() {
   register('files:remove', (id) => sources.delete(id));
   register('files:edit-pages', async (id, input) => {
     const source = sources.get(id);
-    if (!source) throw new Error('Die Datei steht nicht mehr in der Liste.');
+    if (!source) throw new Error(t(locale, 'errorMissingFile'));
     const edits = pageEdits(source.pages, input);
     source.edits = edits;
     await discardPreview();
@@ -175,7 +176,7 @@ function registerActions() {
     }
     await discardPreview();
     const ordered = ids.map((id) => sources.get(id));
-    const destination = path.join(scratch, `Vorschau-${randomUUID()}.pdf`);
+    const destination = path.join(scratch, `pdf-preview-${randomUUID()}.pdf`);
     try {
       const { pageCount, starts } = await runPdfWorker({ action: 'merge', sources: ordered, destination, language: locale });
       preview = { path: destination, pageCount, paths: ordered.map((source) => source.path) };
@@ -189,7 +190,7 @@ function registerActions() {
   register('preview:wait', (page, fragment) => controlPreview(page, fragment));
   register('preview:save', async () => {
     const current = preview;
-    if (!current) throw new Error('Bitte zuerst eine Vorschau erstellen.');
+    if (!current) throw new Error(t(locale, 'errorNoPreview'));
     const result = await dialog.showSaveDialog(window, {
       title: t(locale, 'dialogSave'),
       defaultPath: path.join((await directories.get('save')) || app.getPath('documents'), 'Zusammengefuegt.pdf'),
