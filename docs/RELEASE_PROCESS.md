@@ -1,45 +1,32 @@
-# Release-Ablauf für Maintainer und KI-Agenten
+# Release process for maintainers and coding agents
 
-## Änderungen vorbereiten
+## Prepare changes
 
-1. Prüfe Status, Branch und aktuelle Änderungen. Erhalte fremde Änderungen.
-2. Lies `AGENTS.md`, `SECURITY.md` und dieses Dokument.
-3. Verwende `npm ci`, ändere Abhängigkeiten nur zusammen mit `package-lock.json`
-   und aktualisiere keine Pakete ohne konkreten Bedarf.
-4. Reproduziere und behebe Sicherheitsmeldungen. Neue Findings blockieren den
-   Release; dokumentiere jede begründete Ausnahme in der PR und hole vorher
-   Zustimmung des Repository-Eigentümers ein.
-5. Führe `npm test`, `npm audit --audit-level=moderate` und den Windows-Build
-   aus. Prüfe die Ergebnisse und den erzeugten Installer.
-6. Erhöhe für ein Release `version` in `package.json` und den passenden
-   Eintrag in `package-lock.json` auf dieselbe SemVer-Version. Erzeuge
-   keine Release-Tags für unfertige Änderungen.
+1. Inspect the branch, working tree and current changes. Preserve unrelated work.
+2. Read `AGENTS.md`, `SECURITY.md` and this document before changing release or security behavior.
+3. Use `npm ci`. Change dependencies only when needed and update `package-lock.json` in the same commit.
+4. Reproduce and fix security findings. Findings block a release. Do not suppress or accept a finding silently. Document a justified exception and obtain the repository owner's approval first.
+5. Run `npm test`, `npm run security:audit`, and the Windows installer build. Inspect the outputs and test the installer.
+6. For a release, set the same SemVer version in `package.json` and `package-lock.json`. Do not tag unfinished changes.
 
-## Push und Build
+## Push, build and release
 
-1. Committe nachvollziehbare Änderungen mit einer kurzen, aussagekräftigen
-   Nachricht und pushe den freigegebenen Branch.
-2. Pull Requests und Pushes auf `main` laufen durch CI. Behebe fehlgeschlagene
-   Tests, Audit-Funde und Buildfehler.
-3. Nach erfolgreicher CI pushe den Tag `v<package.json-version>`, zum Beispiel
-   `v1.2.0`. Der Tag muss exakt zur Paketversion passen.
-4. Der Tag-Workflow testet, auditiert, baut den Windows-x64-Installer und
-   erzeugt SBOM, Lizenzinformationen und PDF-Benutzerdokumentation.
-5. Der Workflow erstellt die GitHub Release-Seite mit Installer, SHA-256-Datei,
-   SPDX-SBOM, Lizenzbericht, Lizenztexten und PDF-Handbuch.
-6. Prüfe den fertigen Release und die angehängten Dateien. Melde dem Nutzer
-   den Build- und Release-Link sowie Findings oder Einschränkungen.
+1. Commit scoped changes with a clear message and push the approved branch.
+2. Pull requests and pushes to `main` run the Windows CI workflow. Fix failed tests, audit findings and build errors.
+3. After CI succeeds, push the tag `v<package.json-version>`, for example `v1.2.0`. The tag must match the package version exactly.
+4. The tag workflow tests and audits the code, builds the Windows x64 installer, and generates the SBOM, license report, license texts and bilingual PDF user guide.
+5. The workflow publishes a GitHub Release containing the installer, checksum, SPDX SBOM, license information and PDF guide.
+6. Verify the release page and all attached files. Report the build and release links, validation results, resolved findings and any remaining blockers.
 
-## Release-Ausgaben
+## Release outputs
 
-Die Dateien werden unter `dist/` erzeugt:
+The workflow creates these files under `dist/`:
 
 - `PDF-Kombinieren-<version>-x64-Setup.exe`
 - `PDF-Kombinieren-<version>-x64-Setup.exe.sha256`
 - `SBOM.spdx.json`
 - `THIRD_PARTY_LICENSES.json`
-- `licenses/` mit erkannten Lizenztexten sowie Electron/Chromium-Lizenzen
-- `PDF-Kombinieren-Dokumentation.pdf`
+- `licenses/` with detected license texts and Electron/Chromium notices
+- `PDF-Kombinieren-Dokumentation.pdf` in English and German
 
-Der Installer wird nicht automatisch signiert. Behaupte keine Signatur oder
-Integritätsprüfung ohne sie tatsächlich auszuführen.
+The installer is not code-signed. Do not claim a signature or integrity check unless it was actually performed.
