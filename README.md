@@ -1,24 +1,27 @@
-# PDF Kombinieren
+# PDF Combiner
 
-Deutschsprachige Electron-Anwendung für Windows 11. Sie verarbeitet die PDFs lokal.
+A local-first PDF merge application for Windows 11, built with Electron. PDF files stay on the user's computer. The interface and in-app guide are available in English and German; the selected language is remembered.
 
-## Bedienung
+## Screenshots
 
-1. Mindestens zwei PDFs aus dem Explorer ins Fenster ziehen oder über **Dateien auswählen** öffnen.
-2. Die Liste durch Ziehen der Zeilen oder mit den Pfeilschaltflächen sortieren. Die PDF oben beginnt das Ergebnis.
-3. Über **Seiten** am Eintrag vorne oder hinten Originalseiten entfernen oder Leerseiten hinzufügen. Eine Originalseite muss verbleiben. Leerseiten übernehmen Seitengröße, Ausschnitt und Drehung der jeweils angrenzenden Originalseite. Bereits aufgedruckte Seitenzahlen bleiben unverändert.
-4. **Vorschau erstellen** wählen. Ein Klick auf einen Dateinamen springt zum Beginn dieser Datei im Ergebnis, einschließlich vorangestellter Leerseiten.
-5. **PDF speichern** wählen und Dateinamen sowie Speicherort im Windows-Dialog angeben.
+![PDF Combiner in English](docs/images/pdf-combiner-en.png)
 
-Mit **F11** wechselst du in den Vollbildmodus und zurück. Ziehe den Trenner zwischen Dateiliste und Vorschau oder fokussiere ihn und verwende die Pfeiltasten. Ein Doppelklick stellt die Standardbreite wieder her. Zeige auf einen Dateinamen oder fokussiere ihn mit der Tabulatortaste, um den vollständigen Namen einzublenden.
+![PDF Kombinieren in German](docs/images/pdf-combiner-de.png)
 
-Über **Anleitung** ist dieselbe Hilfe in der Anwendung verfügbar.
+## Features
 
-Die Anwendung kopiert die PDF-Seiten mit ihren Inhaltsströmen und Ressourcen. Vorhandener Seiten- und OCR-Text bleibt erhalten. Unterstützte AcroForms werden als feste Seiteninhalte übernommen. Verschlüsselte Dateien, XFA-Formulare und PDFs mit Signaturfeldern werden abgewiesen. Auf Dokumentebene angelegte Lesezeichen, Anhänge und interne Sprungziele werden nicht zusammengeführt.
+- Add PDF files by drag and drop or file picker, then reorder them.
+- Remove original pages from either end of a file and insert blank pages.
+- Preview the merged document before saving.
+- Remember import and save folders separately.
+- Preserve page content, text, OCR text, page size, crop and rotation where supported.
+- Reject encrypted PDFs, XFA forms and PDFs with signature fields.
 
-## Entwicklung
+See the [user guide](docs/USER_GUIDE.md) for the full feature and format description. The quick guide in the app and the release PDF are available in both languages.
 
-Voraussetzungen sind Node.js ab 22.12, npm, Windows 11 x64 und Inno Setup ab 6.3.
+## Development
+
+Requirements: Windows 11 x64, Node.js 22.12 or newer, npm, and Inno Setup 6.3 or newer.
 
 ```powershell
 npm ci
@@ -27,19 +30,19 @@ npm run security:audit
 npm start
 ```
 
-Der Windows-Installer wird mit Inno Setup erstellt:
+Build the Windows installer:
 
 ```powershell
-$env:PDF_ISCC = 'C:\Pfad\zu\Inno Setup 6\ISCC.exe'
+$env:PDF_ISCC = 'C:\Path\to\Inno Setup 6\ISCC.exe'
 npm run build:win
 ```
 
-Wenn `ISCC.exe` im Suchpfad liegt, kann `PDF_ISCC` entfallen. Optional kann `PDF_ELECTRON_DIST` auf eine vorhandene Windows-x64-Distribution derselben Electron-Version zeigen. Mit `PDF_RCEDIT` lässt sich der Pfad zu `rcedit-x64.exe` setzen, um EXE-Symbol und Versionsressourcen einzubetten.
+The installer and its SHA-256 checksum are written to `dist/`. The `PDF_ELECTRON_DIST` environment variable can point to an existing Windows x64 Electron distribution of the exact pinned version.
 
-## CI, Security und Releases
+## CI, security and releases
 
-Pull Requests und Änderungen auf `main` werden auf Windows gebaut, getestet und mit `npm audit` geprüft. Dependabot prüft npm-Abhängigkeiten und GitHub Actions wöchentlich.
+Pull requests and pushes to `main` run Windows tests, an npm advisory audit, the installer build, SBOM generation, license reporting, and PDF guide generation. Dependabot checks npm packages and GitHub Actions weekly.
 
-Ein Release-Tag `v<version>` startet den vollständigen Release-Prozess. Die Paketversion muss exakt zum Tag passen. Der Workflow erstellt Windows-Installer, SHA-256-Prüfsumme, SPDX-SBOM, Lizenzbericht samt Lizenztexten und das PDF-Benutzerhandbuch und hängt diese Dateien an ein GitHub Release.
+A tag matching the package version, such as `v1.2.0`, runs the release workflow and publishes the installer, checksum, SPDX SBOM, third-party license report and texts, and the bilingual PDF guide as a GitHub Release.
 
-Siehe [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md) und [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md) für Arbeits- und Sicherheitsregeln. Das Handbuch liegt als Markdown in [docs/USER_GUIDE.md](docs/USER_GUIDE.md); der Release-Workflow erzeugt daraus die PDF-Datei.
+Read [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), and [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md) for contributor and release guidance.
