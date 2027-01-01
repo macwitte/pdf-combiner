@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -36,5 +38,43 @@ jobs:
       - name: Check dependency advisories
         run: npm run security:audit
 
-      - name: Generate the PDF user guide
-        run: npm run docs:pdf
+      - name: Download Electron runtime
+        run: node node_modules/electron/install.js
+
+      - name: Generate SBOM, license report, and PDF guide
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          npm sbom --sbom-format=spdx --sbom-type=application > dist/SBOM.spdx.json
+          if ($LASTEXITCODE -ne 0) { throw 'Die SPDX-SBOM konnte nicht erzeugt werden.' }
+          npx --yes license-checker@25.0.1 --json --out dist/THIRD_PARTY_LICENSES.json --customPath scripts/license-report-format.json --relativeLicensePath
+          if ($LASTEXITCODE -ne 0) { throw 'Der Lizenzbericht konnte nicht erzeugt werden.' }
+          New-Item -ItemType Directory -Force dist/licenses | Out-Null
+          Copy-Item node_modules/electron/dist/LICENSE dist/licenses/Electron-LICENSE.txt
+          Copy-Item node_modules/electron/dist/LICENSES.chromium.html dist/licenses/Electron-Chromium-LICENSES.html
+          Copy-Item node_modules/pdf-lib/LICENSE.md dist/licenses/pdf-lib-LICENSE.md
+          npm run docs:pdf
+          if ($LASTEXITCODE -ne 0) { throw 'Das PDF-Handbuch konnte nicht erzeugt werden.' }
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $env:PDF_ISCC = (Get-Command ISCC.exe -ErrorAction Stop).Source
+          npm run build:win
+
+      - name: Upload verified build outputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-ci-release-candidates
+          path: |
+            dist/*-Setup.exe
+            dist/*.sha256
+            dist/SBOM.spdx.json
+            dist/THIRD_PARTY_LICENSES.json
+            dist/licenses/*
+            dist/PDF-Kombinieren-Dokumentation.pdf
+          if-no-files-found: error
+          retention-days: 14
