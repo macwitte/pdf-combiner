@@ -155,3 +155,13 @@ button.file-name:hover:not(:disabled) { text-decoration: underline; background: 
 .page-fields label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 7px 0; font-size: 13px; }
 .page-fields input { width: 66px; padding: 5px; border: 1px solid #a7bbab; border-radius: 5px; font: inherit; }
 .pages-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 15px; font-size: 13px; }
+
+.topbar-actions { display: flex; align-items: center; gap: 9px; }
+.language-control select { min-width: 103px; padding: 8px 10px; font: inherit; font-weight: 650; color: var(--green-dark); background: #fff; border: 1px solid #cbd8ce; border-radius: 8px; }
+.language-control select:focus-visible { outline: 2px solid #2b8055; outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 430px) {
+  .topbar-actions { gap: 5px; }
+  .language-control select { min-width: 80px; padding-inline: 6px; }
+  .help-button { padding-inline: 7px; }
+}
