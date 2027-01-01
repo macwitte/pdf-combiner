@@ -123,7 +123,7 @@ async function main() {
       thickness: 0.7,
       color: rgb(0.84, 0.88, 0.85)
     });
-    current.drawText(`Page ${index + 1} / Seite ${index + 1} of ${pages.length}`, {
+    current.drawText(`Page ${index + 1} of ${pages.length} / Seite ${index + 1} von ${pages.length}`, {
       x: pageWidth - right - 112,
       y: 23,
       size: 8,
