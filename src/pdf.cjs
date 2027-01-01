@@ -22,7 +22,7 @@ function appendBlankPages(output, count, reference) {
   }
 }
 
-async function loadSource(filePath, locale) {
+async function loadSource(filePath, locale = 'de') {
   let bytes;
   try {
     bytes = await readFile(filePath);
@@ -67,13 +67,13 @@ function prepareForms(document) {
   }
 }
 
-async function inspectPdf(filePath, locale) {
+async function inspectPdf(filePath, locale = 'de') {
   const { document, pages, digest } = await loadSource(filePath, locale);
   prepareForms(document);
   return { pages, digest };
 }
 
-async function mergePdfs(sources, outputPath, locale) {
+async function mergePdfs(sources, outputPath, locale = 'de') {
   if (sources.length < 2) throw new Error(t(locale, 'errorNeedTwo'));
   const output = await PDFDocument.create();
   let pageCount = 0;
