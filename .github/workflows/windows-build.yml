@@ -47,15 +47,17 @@ jobs:
         shell: pwsh
         run: |
           $installer = Get-ChildItem dist -Filter '*-Setup.exe' | Select-Object -First 1
-          if (-not $installer) { throw 'Der Windows-Installer wurde nicht erzeugt.' }
+          if (-not $installer) { throw 'The Windows installer was not created.' }
           $installDir = Join-Path $env:RUNNER_TEMP 'pdf-kombinieren'
           Start-Process -FilePath $installer.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$installDir") -Wait
           $appPath = Join-Path $installDir 'PDF-Kombinieren.exe'
-          if (-not (Test-Path $appPath)) { throw 'Die installierte App wurde nicht gefunden.' }
+          if (-not (Test-Path $appPath)) { throw 'The installed app was not found.' }
           $app = Start-Process -FilePath $appPath -ArgumentList @('--remote-debugging-port=9222') -PassThru
           try {
-            node scripts/capture-screenshot.cjs dist/app-screenshot.png
-            if ($LASTEXITCODE -ne 0) { throw 'Der App-Screenshot konnte nicht erstellt werden.' }
+            node scripts/capture-screenshot.cjs dist/screenshots/pdf-combiner-en.png en
+            if ($LASTEXITCODE -ne 0) { throw 'The English app screenshot could not be captured.' }
+            node scripts/capture-screenshot.cjs dist/screenshots/pdf-combiner-de.png de
+            if ($LASTEXITCODE -ne 0) { throw 'The German app screenshot could not be captured.' }
           } finally {
             Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
             Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -68,6 +70,6 @@ jobs:
           path: |
             dist/*-Setup.exe
             dist/*.sha256
-            dist/app-screenshot.png
+            dist/screenshots/*.png
           if-no-files-found: error
           retention-days: 14
