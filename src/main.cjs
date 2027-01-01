@@ -163,7 +163,7 @@ function registerActions() {
   register('files:edit-pages', async (id, input) => {
     const source = sources.get(id);
     if (!source) throw new Error(t(locale, 'errorMissingFile'));
-    const edits = pageEdits(source.pages, input);
+    const edits = pageEdits(source.pages, input, locale);
     source.edits = edits;
     await discardPreview();
     return edits;
