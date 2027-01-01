@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { test } = require('node:test');
 const { catalogs, translate } = require('../src/locales.js');
 
@@ -11,6 +13,20 @@ test('English and German provide every interface translation', () => {
       assert.equal(typeof catalogs[language][key], 'string', `${language} is missing ${key}`);
       assert.ok(catalogs[language][key].length, `${language} has an empty translation for ${key}`);
     }
+  }
+});
+
+test('static interface labels and dynamic renderer keys exist in both catalogs', () => {
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
+  const renderer = fs.readFileSync(path.join(root, 'src/renderer.js'), 'utf8');
+  const keys = new Set([
+    ...[...html.matchAll(/data-i18n(?:-html|-aria-label|-title)?="([^"]+)"/g)].map((match) => match[1]),
+    ...[...renderer.matchAll(/t\('([^']+)'/g)].map((match) => match[1])
+  ]);
+  for (const key of keys) {
+    assert.ok(catalogs.en[key], `English is missing ${key}`);
+    assert.ok(catalogs.de[key], `German is missing ${key}`);
   }
 });
 
