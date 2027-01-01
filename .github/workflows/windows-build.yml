@@ -1,0 +1,68 @@
+name: Remote Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install screenshot tooling
+        run: npm install --no-save --package-lock=false playwright
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $env:PDF_ISCC = (Get-Command ISCC.exe -ErrorAction Stop).Source
+          npm run build:win
+
+      - name: Capture the running app and stop it
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem dist -Filter '*-Setup.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Der Windows-Installer wurde nicht erzeugt.' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'pdf-kombinieren'
+          Start-Process -FilePath $installer.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$installDir") -Wait
+          $appPath = Join-Path $installDir 'PDF-Kombinieren.exe'
+          if (-not (Test-Path $appPath)) { throw 'Die installierte App wurde nicht gefunden.' }
+          $app = Start-Process -FilePath $appPath -ArgumentList @('--remote-debugging-port=9222') -PassThru
+          try {
+            node scripts/capture-screenshot.cjs dist/app-screenshot.png
+            if ($LASTEXITCODE -ne 0) { throw 'Der App-Screenshot konnte nicht erstellt werden.' }
+          } finally {
+            Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+            Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload installer and screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-combiner-windows-build
+          path: |
+            dist/*-Setup.exe
+            dist/*.sha256
+            dist/app-screenshot.png
+          if-no-files-found: error
+          retention-days: 14
