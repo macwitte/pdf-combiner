@@ -3,12 +3,12 @@ const { inspectPdf, mergePdfs } = require('./pdf.cjs');
 
 async function run() {
   if (workerData.action === 'merge') {
-    return mergePdfs(workerData.sources, workerData.destination);
+    return mergePdfs(workerData.sources, workerData.destination, workerData.language);
   }
   const results = [];
   for (const file of workerData.files) {
     try {
-      results.push({ ...file, ...await inspectPdf(file.path) });
+      results.push({ ...file, ...await inspectPdf(file.path, workerData.language) });
     } catch (error) {
       results.push({ ...file, error: error.message });
     }
