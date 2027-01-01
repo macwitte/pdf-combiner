@@ -9,6 +9,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { savePreview } = require('./save.cjs');
 const { pageEdits } = require('./page-edits.cjs');
 const { openDialogDirectories } = require('./dialog-directories.cjs');
+const { translate: t } = require('./locales.js');
 
 const indexPath = path.join(__dirname, 'index.html');
 const indexUrl = pathToFileURL(indexPath).href;
@@ -17,6 +18,7 @@ let window;
 let scratch;
 let preview;
 let directories;
+let locale = 'en';
 
 function runPdfWorker(data) {
   return new Promise((resolve, reject) => {
@@ -48,7 +50,7 @@ function fileKey(filePath) {
 }
 
 async function addFiles(filePaths) {
-  if (!Array.isArray(filePaths)) throw new Error('Es wurden keine lokalen Dateien übergeben.');
+  if (!Array.isArray(filePaths)) throw new Error(t(locale, 'errorInvalidFiles'));
   const known = new Set([...sources.values()].map((source) => fileKey(source.path)));
   const pending = [];
   const errors = [];
@@ -56,7 +58,7 @@ async function addFiles(filePaths) {
     if (typeof candidate !== 'string' || !path.isAbsolute(candidate)) continue;
     const name = path.basename(candidate);
     if (path.extname(candidate).toLowerCase() !== '.pdf') {
-      errors.push(`${name}: Bitte eine PDF-Datei auswählen.`);
+      errors.push(`${name}: ${t(locale, 'errorNotPdf')}`);
       continue;
     }
     try {
@@ -65,20 +67,20 @@ async function addFiles(filePaths) {
       if (!info.isFile()) throw new Error();
       const key = fileKey(canonical);
       if (known.has(key)) {
-        errors.push(`${name}: Die Datei steht bereits in der Liste.`);
+        errors.push(`${name}: ${t(locale, 'errorDuplicate')}`);
         continue;
       }
       known.add(key);
       pending.push({ id: randomUUID(), path: canonical, name, size: info.size, directory: path.dirname(candidate) });
     } catch {
-      errors.push(`${name}: Die Datei ist nicht zugänglich.`);
+      errors.push(`${name}: ${t(locale, 'errorInaccessible')}`);
     }
   }
 
   const files = [];
   let importDirectory;
   if (pending.length) {
-    const inspected = await runPdfWorker({ action: 'inspect', files: pending });
+    const inspected = await runPdfWorker({ action: 'inspect', files: pending, language: locale });
     for (const { id, path: filePath, name, pages, size, digest, directory, error } of inspected) {
       if (error) {
         errors.push(`${name}: ${error}`);
@@ -91,7 +93,7 @@ async function addFiles(filePaths) {
   }
   if (importDirectory) {
     await directories.remember('import', importDirectory).catch(() => {
-      errors.push('Der Importordner konnte für den nächsten Start nicht gespeichert werden.');
+      errors.push(t(locale, 'importRememberError'));
     });
   }
   return { files, errors };
@@ -148,10 +150,10 @@ async function controlPreview(page, fragment) {
 function registerActions() {
   register('files:pick', async () => {
     const result = await dialog.showOpenDialog(window, {
-      title: 'PDF-Dateien auswählen',
+      title: t(locale, 'dialogPick'),
       defaultPath: await directories.get('import'),
       properties: ['openFile', 'multiSelections', 'dontAddToRecent'],
-      filters: [{ name: 'PDF-Dateien', extensions: ['pdf'] }]
+      filters: [{ name: t(locale, 'pdfFiles'), extensions: ['pdf'] }]
     });
     return result.canceled ? { files: [], errors: [] } : addFiles(result.filePaths);
   });
@@ -169,13 +171,13 @@ function registerActions() {
   register('preview:create', async (ids) => {
     if (!Array.isArray(ids) || ids.length < 2 || new Set(ids).size !== ids.length ||
         ids.some((id) => !sources.has(id))) {
-      throw new Error('Bitte mindestens zwei PDF-Dateien aus der Liste auswählen.');
+      throw new Error(t(locale, 'errorNeedTwo'));
     }
     await discardPreview();
     const ordered = ids.map((id) => sources.get(id));
     const destination = path.join(scratch, `Vorschau-${randomUUID()}.pdf`);
     try {
-      const { pageCount, starts } = await runPdfWorker({ action: 'merge', sources: ordered, destination });
+      const { pageCount, starts } = await runPdfWorker({ action: 'merge', sources: ordered, destination, language: locale });
       preview = { path: destination, pageCount, paths: ordered.map((source) => source.path) };
       return { pageCount, starts, url: pathToFileURL(destination).href };
     } catch (error) {
@@ -189,15 +191,15 @@ function registerActions() {
     const current = preview;
     if (!current) throw new Error('Bitte zuerst eine Vorschau erstellen.');
     const result = await dialog.showSaveDialog(window, {
-      title: 'Zusammengefügte PDF speichern',
+      title: t(locale, 'dialogSave'),
       defaultPath: path.join((await directories.get('save')) || app.getPath('documents'), 'Zusammengefuegt.pdf'),
       properties: ['showOverwriteConfirmation', 'dontAddToRecent'],
-      filters: [{ name: 'PDF-Datei', extensions: ['pdf'] }]
+      filters: [{ name: t(locale, 'pdfFile'), extensions: ['pdf'] }]
     });
     if (result.canceled || !result.filePath) return null;
     const extension = path.extname(result.filePath);
     if (extension && extension.toLowerCase() !== '.pdf') {
-      throw new Error('Bitte einen Dateinamen mit der Endung .pdf wählen.');
+      throw new Error(t(locale, 'errorDestinationPdf'));
     }
     const destination = extension ? result.filePath : result.filePath + '.pdf';
     if (!extension && await stat(destination).then(() => true, (error) => {
@@ -206,23 +208,28 @@ function registerActions() {
     })) {
       const confirmation = await dialog.showMessageBox(window, {
         type: 'warning',
-        message: 'Diese PDF-Datei existiert bereits. Soll sie ersetzt werden?',
+        message: t(locale, 'overwrite'),
         detail: destination,
-        buttons: ['Abbrechen', 'Ersetzen'],
+        buttons: [t(locale, 'cancelReplace'), t(locale, 'replace')],
         defaultId: 0,
         cancelId: 0
       });
       if (confirmation.response !== 1) return null;
     }
-    await savePreview(current.path, destination, [...current.paths, ...[...sources.values()].map((source) => source.path)]);
+    await savePreview(current.path, destination, [...current.paths, ...[...sources.values()].map((source) => source.path)], locale);
     const directory = path.dirname(destination);
     let warning;
     await directories.remember('save', directory).catch(() => {
-      warning = 'Der Speicherordner konnte für den nächsten Start nicht gespeichert werden.';
+      warning = t(locale, 'saveRememberError');
     });
     return { name: path.basename(destination), directory, warning };
   });
   register('app:version', () => app.getVersion());
+  register('app:set-language', (value) => {
+    if (value !== 'de' && value !== 'en') throw new Error('Unsupported language.');
+    locale = value;
+    return locale;
+  });
 }
 
 async function createWindow() {
@@ -267,7 +274,7 @@ app.whenReady().then(async () => {
   registerActions();
   await createWindow();
 }).catch(() => {
-  dialog.showErrorBox('PDF Kombinieren', 'Die Anwendung konnte nicht gestartet werden.');
+  dialog.showErrorBox(t(locale, 'appName'), t(locale, 'errorStartup'));
   app.quit();
 });
 
