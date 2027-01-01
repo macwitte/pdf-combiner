@@ -1,13 +1,13 @@
-# Sicherheitsmeldungen
+# Security policy
 
-Bitte melde Sicherheitslücken nicht in öffentlichen Issues oder Pull Requests.
-Sende eine private Meldung über die Funktion **Report a vulnerability** auf der
-GitHub-Sicherheitsseite dieses Repositorys. Falls diese Funktion nicht verfügbar
-ist, kontaktiere den Repository-Eigentümer über GitHub direkt.
+## Reporting a vulnerability
 
-Bitte beschreibe betroffene Versionen, Voraussetzungen, mögliche Auswirkungen
-und einen reproduzierbaren Ablauf. Füge keine echten persönlichen Dokumente
-oder vertraulichen PDF-Dateien bei.
+Do not report security vulnerabilities in public issues or pull requests. Use the **Report a vulnerability** option on this repository's GitHub Security page to send a private report. If that option is unavailable, contact the repository owner privately through GitHub.
 
-Sicherheitsmeldungen werden vertraulich geprüft. Eine Veröffentlichung oder
-ein Release erfolgt erst nach einer abgestimmten Behebung.
+Include affected versions, prerequisites, impact, and a reproducible description. Do not attach real personal documents or confidential PDFs.
+
+Reports are reviewed privately. Coordinate disclosure and releases with the repository owner after a fix is available.
+
+## Security model
+
+PDF Combiner processes documents locally and does not upload them. The Electron renderer uses context isolation, sandboxing, disabled Node integration, restrictive content security policy, checked IPC sender/frame identity, blocked navigation and network requests, and denied permission requests. Imported PDFs are untrusted input.
