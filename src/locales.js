@@ -21,6 +21,7 @@ const catalogs = {
     addedOne:'Added {count} file.', addedMany:'Added {count} files.', checking:'Checking PDF files…',
     dragLocal:'Drop local PDF files from File Explorer.',
     guide:'<ol><li>Drop at least two PDFs from File Explorer or choose <b>Choose files</b>.</li><li>Reorder entries by dragging or using the arrows. The first file comes first in the result.</li><li>Choose <b>Edit pages</b> to remove original pages or insert blank pages at either end.</li><li>Choose <b>Create preview</b>. Click a filename to jump to the beginning of that file. Recreate the preview after changing the list or page edits.</li><li>Choose <b>Save PDF</b> and select a filename and folder in the Windows dialog.</li></ol><p class="help-detail">The app remembers the last import and save folders separately across restarts.</p><p class="help-detail">Drag the divider or focus it and use the arrow keys. Hover over or tab to a filename to read its full name. Press F11 to toggle full screen.</p><p class="help-detail">Page and OCR text are preserved. Supported form fields are flattened into page content. Encrypted PDFs, XFA forms and PDFs with signature fields are rejected. Bookmarks, document attachments and internal destinations are not merged.</p>',
+    errorWorker:'PDF processing failed unexpectedly.', errorIpc:'This action is not permitted.', errorAction:'The action failed.',
     errorInvalidFiles:'No local files were provided.', errorNotPdf:'Please choose a PDF file.',
     errorDuplicate:'This file is already in the list.', errorInaccessible:'The file is not accessible.',
     errorFileRead:'The file could not be read.', errorInvalidHeader:'The file does not have a valid PDF header.',
@@ -94,6 +95,7 @@ const catalogs = {
       '## Datenschutz und Sicherheit',
       'PDF-Dateien werden lokal verarbeitet und nicht hochgeladen. Die App blockiert Netzwerkzugriffe ihres Fensters und verwendet einen isolierten Renderer ohne Node.js-Zugriff. Öffne nur Dateien aus Quellen, denen du vertraust.'
     ].join('\n'),
+    errorWorker:'Die PDF-Verarbeitung wurde unerwartet beendet.', errorIpc:'Dieser Zugriff ist nicht zulässig.', errorAction:'Die Aktion ist fehlgeschlagen.',
     errorInvalidFiles:'Es wurden keine lokalen Dateien übergeben.',
     errorNotPdf:'Bitte eine PDF-Datei auswählen.', errorDuplicate:'Die Datei steht bereits in der Liste.',
     errorInaccessible:'Die Datei ist nicht zugänglich.', errorFileRead:'Die Datei konnte nicht gelesen werden.',
