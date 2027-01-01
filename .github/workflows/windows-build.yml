@@ -54,10 +54,8 @@ jobs:
           if (-not (Test-Path $appPath)) { throw 'The installed app was not found.' }
           $app = Start-Process -FilePath $appPath -ArgumentList @('--remote-debugging-port=9222') -PassThru
           try {
-            node scripts/capture-screenshot.cjs dist/screenshots/pdf-combiner-en.png en
-            if ($LASTEXITCODE -ne 0) { throw 'The English app screenshot could not be captured.' }
-            node scripts/capture-screenshot.cjs dist/screenshots/pdf-combiner-de.png de
-            if ($LASTEXITCODE -ne 0) { throw 'The German app screenshot could not be captured.' }
+            node scripts/capture-screenshot.cjs dist/screenshots/pdf-combiner-en.png en dist/screenshots/pdf-combiner-de.png de
+            if ($LASTEXITCODE -ne 0) { throw 'The English and German app screenshots could not be captured.' }
           } finally {
             Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
             Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
